@@ -202,6 +202,10 @@
     ctx.fillRect(72, 290, 74, 16);
     ctx.fillStyle = "#c69c46";
     ctx.fillRect(72, 287, 74, 3);
+    ctx.fillStyle = "#655b4e";
+    ctx.font = "700 10px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("LAUNCH", 109, 322);
 
     // Goal cup on right
     ctx.fillStyle = "#3b5e47";

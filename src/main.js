@@ -59,9 +59,13 @@
 
     state.selectedDialIndex = 0;
     state.marbles = [];
+    state.inkSpills = [];
     state.levelProgress.totalBridges = state.bridges.length;
     state.levelProgress.calibratedCount = state.bridges.filter((b) => b.calibrated).length;
     state.levelProgress.routeReady = state.levelProgress.calibratedCount === state.bridges.length;
+    state.levelProgress.tutorialStep = levelId === 1 ? 0 : 4;
+    state.levelProgress.tutorialCompleted = levelId !== 1;
+    state.levelProgress.endReason = "";
 
     renderOverlays();
   }
