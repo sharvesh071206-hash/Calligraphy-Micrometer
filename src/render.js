@@ -3,17 +3,227 @@
 
   const CM = (global.CM = global.CM || {});
 
+  let studioCacheCanvas = null;
+
+  function buildStudioBackdrop(w, h) {
+    const off = document.createElement("canvas");
+    off.width = w;
+    off.height = h;
+    const g = off.getContext("2d");
+
+    // 1. Desk & Scroll Paper Base
+    const deskGrad = g.createLinearGradient(0, 0, 0, h);
+    deskGrad.addColorStop(0, "#3b2f24");
+    deskGrad.addColorStop(1, "#292018");
+    g.fillStyle = deskGrad;
+    g.fillRect(0, 0, w, h);
+
+    const sx = 28;
+    const sy = 22;
+    const sw = w - 56;
+    const sh = h - 44;
+
+    // Scroll shadow
+    g.fillStyle = "rgba(0, 0, 0, 0.28)";
+    g.fillRect(sx + 5, sy + 7, sw, sh);
+
+    // Warm scroll parchment gradient
+    const paperGrad = g.createRadialGradient(w * 0.5, h * 0.45, 80, w * 0.5, h * 0.5, w * 0.65);
+    paperGrad.addColorStop(0, "#faf3e4");
+    paperGrad.addColorStop(0.65, "#f3e7d0");
+    paperGrad.addColorStop(1, "#e6d4b3");
+    g.fillStyle = paperGrad;
+    g.fillRect(sx, sy, sw, sh);
+
+    // 2. Natural paper fiber texture (subtle, deterministic pseudo-random)
+    g.save();
+    let seed = 4219;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+    for (let i = 0; i < 900; i++) {
+      const fx = sx + rand() * sw;
+      const fy = sy + rand() * sh;
+      const len = 4 + rand() * 14;
+      const ang = rand() * Math.PI * 2;
+      g.strokeStyle = rand() > 0.5 ? "rgba(130, 105, 72, 0.055)" : "rgba(255, 252, 244, 0.14)";
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.moveTo(fx, fy);
+      g.lineTo(fx + Math.cos(ang) * len, fy + Math.sin(ang) * len);
+      g.stroke();
+    }
+    g.restore();
+
+    // Inner gold border & scroll rollers
+    g.strokeStyle = "rgba(198, 156, 70, 0.45)";
+    g.lineWidth = 1.5;
+    g.strokeRect(sx + 10, sy + 10, sw - 20, sh - 20);
+
+    [sx - 10, sx + sw - 4].forEach((rx) => {
+      const rGrad = g.createLinearGradient(rx, 0, rx + 14, 0);
+      rGrad.addColorStop(0, "#4a3523");
+      rGrad.addColorStop(0.5, "#78573a");
+      rGrad.addColorStop(1, "#352518");
+      g.fillStyle = rGrad;
+      g.fillRect(rx, sy - 8, 14, sh + 16);
+      g.fillStyle = "#c69c46";
+      g.fillRect(rx + 2, sy - 11, 10, 5);
+      g.fillRect(rx + 2, sy + sh + 6, 10, 5);
+    });
+
+    // 3. Subtle botanical sketches (bamboo top-left, plum branch bottom-right)
+    g.save();
+    g.globalAlpha = 0.14;
+    g.strokeStyle = "#3b5e47";
+    g.fillStyle = "#3b5e47";
+    g.lineWidth = 2.4;
+    // Bamboo stalks
+    [76, 104].forEach((bx, idx) => {
+      g.beginPath();
+      g.moveTo(bx, sy + 20);
+      g.quadraticCurveTo(bx + (idx ? 12 : -8), sy + 110, bx + 4, sy + 195);
+      g.stroke();
+      // Bamboo leaves
+      for (let k = 0; k < 4; k++) {
+        const ly = sy + 48 + k * 34;
+        g.beginPath();
+        g.ellipse(bx + 18, ly, 16, 4, -0.35 + k * 0.15, 0, Math.PI * 2);
+        g.fill();
+      }
+    });
+
+    // Plum branch bottom-right
+    g.strokeStyle = "#4d3c2e";
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.moveTo(w - 60, h - 42);
+    g.quadraticCurveTo(w - 140, h - 90, w - 230, h - 68);
+    g.stroke();
+    g.fillStyle = "#b54434";
+    [
+      [w - 125, h - 78],
+      [w - 168, h - 82],
+      [w - 205, h - 71],
+    ].forEach(([px, py]) => {
+      g.beginPath();
+      g.arc(px, py, 5.5, 0, Math.PI * 2);
+      g.fill();
+    });
+    g.restore();
+
+    // 4. Subtle calligraphy marks & cinnabar seal
+    g.save();
+    g.globalAlpha = 0.18;
+    g.fillStyle = "#1c1a17";
+    g.font = "italic 16px Georgia, serif";
+    g.fillText("Precision in every stroke", sx + 140, sy + 44);
+    g.restore();
+
+    // Cinnabar seal stamp
+    g.save();
+    g.globalAlpha = 0.65;
+    g.strokeStyle = "#b54434";
+    g.lineWidth = 1.8;
+    g.strokeRect(sx + sw - 64, sy + 24, 34, 34);
+    g.fillStyle = "#b54434";
+    g.font = "700 11px Georgia, serif";
+    g.textAlign = "center";
+    g.fillText("INK", sx + sw - 47, sy + 39);
+    g.fillText("LAB", sx + sw - 47, sy + 52);
+    g.restore();
+
+    // 5. Ink tools on studio margin (inkstone & brush)
+    // Inkstone (top-right margin)
+    g.save();
+    g.fillStyle = "#2b2824";
+    g.beginPath();
+    g.roundRect(w - 175, sy + 24, 92, 46, 8);
+    g.fill();
+    g.strokeStyle = "#4d463e";
+    g.lineWidth = 1.5;
+    g.stroke();
+    // Glossy ink well
+    g.fillStyle = "#11100e";
+    g.beginPath();
+    g.ellipse(w - 129, sy + 47, 32, 14, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "rgba(255,255,255,0.12)";
+    g.beginPath();
+    g.ellipse(w - 138, sy + 43, 10, 3, -0.2, 0, Math.PI * 2);
+    g.fill();
+
+    // Calligraphy brush resting at bottom-left
+    g.fillStyle = "#6e4e32";
+    g.beginPath();
+    g.roundRect(sx + 38, h - 56, 130, 8, 4);
+    g.fill();
+    g.fillStyle = "#c69c46";
+    g.fillRect(sx + 162, h - 57, 10, 10);
+    g.fillStyle = "#1c1a17";
+    g.beginPath();
+    g.moveTo(sx + 172, h - 56);
+    g.quadraticCurveTo(sx + 196, h - 52, sx + 204, h - 52);
+    g.quadraticCurveTo(sx + 196, h - 48, sx + 172, h - 48);
+    g.closePath();
+    g.fill();
+    g.restore();
+
+    return off;
+  }
+
+  function drawMarbleCourseBackdrop(ctx, w, h) {
+    const courseTop = 140;
+    const courseBottom = h - 108;
+
+    // Distinct recessed course zone so bridges & marbles pop
+    ctx.save();
+    ctx.fillStyle = "rgba(222, 204, 171, 0.42)";
+    ctx.strokeStyle = "rgba(150, 122, 78, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(62, courseTop, w - 124, courseBottom - courseTop, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle elevation ruler lines
+    ctx.strokeStyle = "rgba(130, 105, 72, 0.14)";
+    ctx.lineWidth = 1;
+    for (let y = courseTop + 40; y < courseBottom; y += 45) {
+      ctx.beginPath();
+      ctx.moveTo(74, y);
+      ctx.lineTo(w - 74, y);
+      ctx.stroke();
+    }
+
+    // Left launch platform & Right goal basin
+    ctx.fillStyle = "#4a3b2c";
+    ctx.fillRect(72, 290, 74, 16);
+    ctx.fillStyle = "#c69c46";
+    ctx.fillRect(72, 287, 74, 3);
+
+    // Goal cup on right
+    ctx.fillStyle = "#3b5e47";
+    ctx.beginPath();
+    ctx.roundRect(w - 148, 290, 76, 18, 5);
+    ctx.fill();
+    ctx.fillStyle = "#faf4e8";
+    ctx.font = "700 11px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("GOAL", w - 110, 303);
+    ctx.restore();
+  }
+
   function drawMarbleSprite(ctx, x, y, radius, angle) {
     ctx.save();
     ctx.translate(x, y);
 
-    // Drop shadow
     ctx.beginPath();
     ctx.ellipse(2, radius * 0.85, radius * 0.9, radius * 0.32, 0, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(28, 26, 23, 0.24)";
     ctx.fill();
 
-    // Base jade/ink sphere
     const grad = ctx.createRadialGradient(-radius * 0.32, -radius * 0.35, radius * 0.15, 0, 0, radius);
     grad.addColorStop(0, "#d7ece0");
     grad.addColorStop(0.35, "#4c7a5d");
@@ -24,7 +234,6 @@
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // Rotating calligraphy swirl inside marble
     ctx.save();
     ctx.beginPath();
     ctx.arc(0, 0, radius - 1, 0, Math.PI * 2);
@@ -40,7 +249,6 @@
     ctx.stroke();
     ctx.restore();
 
-    // Specular highlight
     ctx.beginPath();
     ctx.ellipse(-radius * 0.34, -radius * 0.36, radius * 0.26, radius * 0.15, -0.6, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
@@ -54,7 +262,6 @@
     const h = canvas.height;
     const t = state.effects.time;
 
-    // Warm parchment background
     const bg = ctx.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, "#f8f1e2");
     bg.addColorStop(0.5, "#f3e8d2");
@@ -62,22 +269,18 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle desk border
     ctx.strokeStyle = "rgba(198, 156, 70, 0.32)";
     ctx.lineWidth = 2;
     ctx.strokeRect(20, 20, w - 40, h - 40);
 
-    // Scroll illustration in upper/background area
     const sx = 120;
     const sy = 54;
     const sw = w - 240;
     const sh = 190;
 
-    // Scroll shadow
     ctx.fillStyle = "rgba(28, 26, 23, 0.12)";
     ctx.fillRect(sx + 6, sy + 8, sw, sh);
 
-    // Scroll paper
     const scrollGrad = ctx.createLinearGradient(sx, sy, sx, sy + sh);
     scrollGrad.addColorStop(0, "#fcf7ec");
     scrollGrad.addColorStop(0.5, "#f6ebd6");
@@ -88,7 +291,6 @@
     ctx.lineWidth = 1.5;
     ctx.strokeRect(sx, sy, sw, sh);
 
-    // Left and right wooden scroll rollers
     [sx - 14, sx + sw - 2].forEach((rx) => {
       const rollerGrad = ctx.createLinearGradient(rx, sy - 10, rx + 16, sy - 10);
       rollerGrad.addColorStop(0, "#4e3927");
@@ -101,7 +303,6 @@
       ctx.fillRect(rx + 2, sy + sh + 8, 12, 6);
     });
 
-    // Moving calligraphy ink stroke across the scroll
     const progress = (t * 0.24) % 1;
     const startX = sx + 60;
     const endX = sx + sw - 60;
@@ -111,7 +312,6 @@
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    // Faint guide line
     ctx.beginPath();
     for (let i = 0; i <= 40; i++) {
       const u = i / 40;
@@ -124,7 +324,6 @@
     ctx.lineWidth = 4;
     ctx.stroke();
 
-    // Active sweeping ink stroke
     const steps = 60;
     const headU = Math.min(1, progress * 1.15);
     const tailU = Math.max(0, headU - 0.55);
@@ -140,7 +339,6 @@
     ctx.lineWidth = 7;
     ctx.stroke();
 
-    // Marble riding along the stroke
     const mx = startX + headU * span;
     const my = sy + sh * 0.54 + Math.sin(headU * Math.PI * 2.2) * 26 - 12;
     drawMarbleSprite(ctx, mx, my, 13, headU * Math.PI * 6);
@@ -157,12 +355,10 @@
       return;
     }
 
-    // Gameplay placeholder until Phase 4-5
-    ctx.fillStyle = "#f4ebd9";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#1c1a17";
-    ctx.font = "600 24px Georgia, serif";
-    ctx.textAlign = "center";
-    ctx.fillText(`Level ${state.currentLevelId} — Ready`, canvas.width / 2, canvas.height / 2);
+    if (!studioCacheCanvas || studioCacheCanvas.width !== canvas.width || studioCacheCanvas.height !== canvas.height) {
+      studioCacheCanvas = buildStudioBackdrop(canvas.width, canvas.height);
+    }
+    ctx.drawImage(studioCacheCanvas, 0, 0);
+    drawMarbleCourseBackdrop(ctx, canvas.width, canvas.height);
   };
 })(window);
