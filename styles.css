@@ -237,3 +237,104 @@ body {
 .hidden {
   display: none !important;
 }
+
+/* Title Screen */
+.title-card {
+  margin-top: 185px;
+  width: min(640px, 92%);
+  padding: 22px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: center;
+}
+
+.title-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.title-heading {
+  font-size: clamp(24px, 3.2vw, 34px);
+  line-height: 1.15;
+}
+
+.title-subtitle {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  max-width: 500px;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.level-card {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--parchment-edge);
+  background: var(--parchment-light);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+.level-card:hover:not(:disabled) {
+  border-color: var(--gold-accent);
+  transform: translateY(-1px);
+}
+
+.level-card.selected {
+  border-color: var(--botanical-green);
+  box-shadow: 0 0 0 2px rgba(59, 94, 71, 0.22);
+  background: #fdf9f0;
+}
+
+.level-card.locked {
+  opacity: 0.65;
+  cursor: not-allowed;
+  background: var(--parchment-warm);
+}
+
+.level-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.level-num {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.level-name {
+  font-size: 16px;
+}
+
+.level-desc {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.title-actions {
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+.btn-lg {
+  padding: 11px 32px;
+  font-size: 15px;
+}

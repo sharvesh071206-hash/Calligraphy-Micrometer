@@ -3,6 +3,35 @@
 
   const CM = (global.CM = global.CM || {});
 
+  const STORAGE_KEY = "calligraphy_micrometer_progress_v1";
+
+  CM.loadUnlockedLevels = function loadUnlockedLevels() {
+    try {
+      const raw = global.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          1: true,
+          2: Boolean(parsed && parsed.level2Unlocked),
+        };
+      }
+    } catch (_err) {
+      // Ignore storage errors in restricted contexts
+    }
+    return { 1: true, 2: false };
+  };
+
+  CM.saveUnlockedLevels = function saveUnlockedLevels(unlockedLevels) {
+    try {
+      global.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ level2Unlocked: Boolean(unlockedLevels && unlockedLevels[2]) })
+      );
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  };
+
   /**
    * Creates a fresh, structured game state object for Calligraphy Micrometer.
    */
@@ -10,10 +39,7 @@
     return {
       screen: "title", // "title" | "playing" | "win" | "lose"
       currentLevelId: 1,
-      unlockedLevels: {
-        1: true,
-        2: false,
-      },
+      unlockedLevels: CM.loadUnlockedLevels(),
       // Micrometer dials: one per bridge section
       dials: [],
       selectedDialIndex: 0,
