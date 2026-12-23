@@ -166,9 +166,12 @@
       ? Math.round((state.levelProgress.calibratedCount / state.levelProgress.totalBridges) * 100)
       : 0;
 
+    const anySpillWarning = state.inkSpills.some((sp) => sp.warning);
     let alertHtml = "";
     if (isUrgent) {
       alertHtml = `<span class="hud-alert urgent">Low Time!</span>`;
+    } else if (anySpillWarning) {
+      alertHtml = `<span class="hud-alert urgent">Ink Spill Approaching</span>`;
     } else if (state.levelProgress.routeReady) {
       alertHtml = `<span class="hud-alert ready">Route Calibrated</span>`;
     }

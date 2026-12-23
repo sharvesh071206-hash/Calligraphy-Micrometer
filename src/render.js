@@ -453,12 +453,20 @@
       });
 
       // Miniature vernier calibration pill above bridge
-      const statusLabel = b.inkBlocked ? "INK BLOCKED" : b.calibrated ? "ALIGNED" : b.close ? "CLOSE" : "POOR";
-      const pillColor = b.inkBlocked ? "#b54434" : statusColor;
-      const pillW = b.inkBlocked ? 86 : 68;
-      ctx.fillStyle = b.inkBlocked ? "rgba(28, 26, 23, 0.9)" : "rgba(250, 244, 232, 0.9)";
+      const statusLabel = b.inkBlocked
+        ? "INK BLOCKED"
+        : b.inkWarning
+        ? "SPILL SOON"
+        : b.calibrated
+        ? "ALIGNED"
+        : b.close
+        ? "CLOSE"
+        : "POOR";
+      const pillColor = b.inkBlocked || b.inkWarning ? "#b54434" : statusColor;
+      const pillW = b.inkBlocked || b.inkWarning ? 86 : 68;
+      ctx.fillStyle = b.inkBlocked ? "rgba(28, 26, 23, 0.9)" : b.inkWarning ? "rgba(255, 240, 235, 0.95)" : "rgba(250, 244, 232, 0.9)";
       ctx.strokeStyle = pillColor;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = b.inkWarning ? 1.8 : 1.2;
       ctx.beginPath();
       ctx.roundRect(midX - pillW / 2, midY - 30, pillW, 17, 4);
       ctx.fill();
@@ -467,7 +475,7 @@
       ctx.fillStyle = b.inkBlocked ? "#faf4e8" : pillColor;
       ctx.font = "700 10px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(b.inkBlocked ? statusLabel : `B${b.id} · ${statusLabel}`, midX, midY - 18);
+      ctx.fillText(b.inkBlocked || b.inkWarning ? statusLabel : `B${b.id} · ${statusLabel}`, midX, midY - 18);
 
       ctx.restore();
     }
@@ -480,6 +488,24 @@
     const t = state.effects.time;
     for (let i = 0; i < spills.length; i++) {
       const sp = spills[i];
+      if (sp.warning) {
+        ctx.save();
+        const pulse = 0.45 + 0.45 * Math.sin(t * 10);
+        ctx.globalAlpha = pulse;
+        ctx.strokeStyle = "#b54434";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(sp.xMin, sp.y, 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#b54434";
+        ctx.font = "700 10px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("!", sp.xMin, sp.y + 4);
+        ctx.restore();
+        continue;
+      }
       if (!sp.active) continue;
 
       ctx.save();
