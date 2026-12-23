@@ -94,8 +94,72 @@
 
     overlayLayer.innerHTML = "";
     hudEl.classList.remove("hidden");
+    hudEl.classList.add("panel");
     controlsBarEl.classList.remove("hidden");
+    controlsBarEl.classList.add("panel");
+
+    renderHud();
+    renderControlsBar();
   }
+
+  function renderHud() {
+    const def = CM.LEVELS[state.currentLevelId];
+    const mins = Math.floor(state.timer.remaining / 60);
+    const secs = Math.floor(state.timer.remaining % 60);
+    const timeText = `${mins}:${String(secs).padStart(2, "0")}`;
+
+    hudEl.innerHTML = `
+      <div class="hud-group">
+        <span class="seal-stamp">Lvl ${def.id}</span>
+        <div class="hud-item">
+          <span class="hud-label">Time</span>
+          <span class="hud-value">${timeText}</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Combo</span>
+          <span class="hud-value">${state.combo.count}x</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Score</span>
+          <span class="hud-value">${state.score}</span>
+        </div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="hud-label">Marbles</span>
+          <span class="hud-value">${state.marbleStats.completed} / ${state.marbleStats.required}</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Calibration</span>
+          <span class="hud-value">${state.levelProgress.calibratedCount} / ${state.levelProgress.totalBridges}</span>
+        </div>
+        <button type="button" id="hud-title-btn" class="btn btn-secondary">Title</button>
+      </div>
+    `;
+
+    const titleBtn = document.getElementById("hud-title-btn");
+    if (titleBtn) {
+      titleBtn.addEventListener("click", () => {
+        state.screen = "title";
+        state.timer.running = false;
+        renderOverlays();
+      });
+    }
+  }
+
+  function renderControlsBar() {
+    controlsBarEl.innerHTML = `
+      <div class="dials-dock">
+        <span class="text-muted" style="font-size:13px;">Micrometer dials will appear here</span>
+      </div>
+      <div class="controls-actions">
+        <button type="button" id="launch-btn" class="btn btn-primary">Launch Marble (Space)</button>
+      </div>
+    `;
+  }
+
+  CM.renderHud = renderHud;
+  CM.renderControlsBar = renderControlsBar;
 
   CM.startLevel = startLevel;
   CM.renderOverlays = renderOverlays;
