@@ -180,17 +180,150 @@
     }
   }
 
+  function adjustDial(index, delta) {
+    if (state.screen !== "playing") return;
+    const dial = state.dials[index];
+    const bridge = state.bridges[index];
+    if (!dial || !bridge) return;
+
+    state.selectedDialIndex = index;
+    const nextVal = Math.max(dial.min, Math.min(dial.max, dial.value + delta));
+    const applied = nextVal - dial.value;
+    dial.value = nextVal;
+    dial.rotation += applied * 0.14;
+
+    bridge.offset = nextVal;
+    CM.syncBridgeGeometry(bridge);
+
+    state.lastDialDirection = applied < 0 ? -1 : applied > 0 ? 1 : 0;
+    state.dialFeedbackTimer = 0.65;
+
+    state.levelProgress.calibratedCount = state.bridges.filter((b) => b.calibrated).length;
+    state.levelProgress.routeReady = state.levelProgress.calibratedCount === state.bridges.length;
+
+    renderHud();
+    renderControlsBar();
+  }
+
+  function selectDial(index) {
+    if (index < 0 || index >= state.dials.length) return;
+    state.selectedDialIndex = index;
+    state.lastDialDirection = 0;
+    renderControlsBar();
+  }
+
   function renderControlsBar() {
+    const dialsHtml = state.dials
+      .map((d, idx) => {
+        const b = state.bridges[idx];
+        const isSel = idx === state.selectedDialIndex;
+        const dirText =
+          isSel && state.dialFeedbackTimer > 0 && state.lastDialDirection !== 0
+            ? state.lastDialDirection < 0
+              ? "▲ Raising"
+              : "▼ Lowering"
+            : isSel
+            ? "Selected"
+            : "Click / " + (idx + 1);
+        const shiftPx = ((d.rotation * 8) % 8 + 8) % 8;
+        const reading = (d.value * 0.1).toFixed(1);
+
+        return `
+          <div class="dial-card ${isSel ? "selected" : ""}" data-dial-index="${idx}" title="Bridge ${b.id} Micrometer">
+            <div class="dial-thimble" style="padding-top:${shiftPx.toFixed(1)}px">
+              <div class="dial-thimble-tick"></div>
+              <div class="dial-thimble-tick"></div>
+              <div class="dial-thimble-tick"></div>
+              <div class="dial-thimble-tick"></div>
+            </div>
+            <div class="dial-meta">
+              <div class="dial-title-row">
+                <span>B${b.id}</span>
+                <span class="badge ${b.calibrated ? "badge-green" : b.close ? "badge-gold" : "badge-cinnabar"}">${
+          b.calibrated ? "OK" : b.close ? "Near" : "Off"
+        }</span>
+              </div>
+              <div class="dial-reading">${reading > 0 ? "+" + reading : reading} mm</div>
+              <div class="dial-dir">${dirText}</div>
+            </div>
+            <div class="dial-step-btns">
+              <button type="button" class="dial-step-btn" data-dial-step="-4" data-dial-idx="${idx}" aria-label="Raise Bridge ${b.id}">▲</button>
+              <button type="button" class="dial-step-btn" data-dial-step="4" data-dial-idx="${idx}" aria-label="Lower Bridge ${b.id}">▼</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
     controlsBarEl.innerHTML = `
-      <div class="dials-dock">
-        <span class="text-muted" style="font-size:13px;">Micrometer dials will appear here</span>
-      </div>
+      <div class="dials-dock">${dialsHtml}</div>
       <div class="controls-actions">
         <button type="button" id="launch-btn" class="btn btn-primary">Launch Marble (Space)</button>
       </div>
     `;
+
+    controlsBarEl.querySelectorAll(".dial-card[data-dial-index]").forEach((card) => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest(".dial-step-btn")) return;
+        selectDial(Number(card.dataset.dialIndex));
+      });
+      card.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const idx = Number(card.dataset.dialIndex);
+          const step = e.deltaY < 0 ? -3 : 3;
+          adjustDial(idx, step);
+        },
+        { passive: false }
+      );
+    });
+
+    controlsBarEl.querySelectorAll(".dial-step-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const idx = Number(btn.dataset.dialIdx);
+        const step = Number(btn.dataset.dialStep);
+        adjustDial(idx, step);
+      });
+    });
   }
 
+  global.addEventListener("keydown", (e) => {
+    if (state.screen !== "playing") return;
+    if (e.key >= "1" && e.key <= "9") {
+      const idx = Number(e.key) - 1;
+      if (idx < state.dials.length) {
+        e.preventDefault();
+        selectDial(idx);
+      }
+    } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+      e.preventDefault();
+      selectDial((state.selectedDialIndex - 1 + state.dials.length) % state.dials.length);
+    } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "Tab") {
+      e.preventDefault();
+      selectDial((state.selectedDialIndex + 1) % state.dials.length);
+    } else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+      e.preventDefault();
+      adjustDial(state.selectedDialIndex, e.shiftKey ? -1 : -4);
+    } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+      e.preventDefault();
+      adjustDial(state.selectedDialIndex, e.shiftKey ? 1 : 4);
+    }
+  });
+
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (state.screen !== "playing") return;
+      e.preventDefault();
+      adjustDial(state.selectedDialIndex, e.deltaY < 0 ? -3 : 3);
+    },
+    { passive: false }
+  );
+
+  CM.adjustDial = adjustDial;
+  CM.selectDial = selectDial;
   CM.renderHud = renderHud;
   CM.renderControlsBar = renderControlsBar;
 
@@ -205,6 +338,9 @@
     lastTime = now;
 
     state.effects.time += dt;
+    if (state.dialFeedbackTimer > 0) {
+      state.dialFeedbackTimer = Math.max(0, state.dialFeedbackTimer - dt);
+    }
     if (state.screen === "playing" && CM.stepPhysics) {
       CM.stepPhysics(state, dt, canvas.width, canvas.height);
     }
