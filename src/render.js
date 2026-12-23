@@ -518,6 +518,63 @@
     "Step 4/4: Press Space or click Launch Marble to guide a marble across!",
   ];
 
+  function drawCourseObjectiveBar(ctx, canvas, state) {
+    const def = CM.LEVELS[state.currentLevelId];
+    if (!def) return;
+
+    ctx.save();
+    const y = canvas.height - 88;
+    const x = 76;
+    const w = canvas.width - 152;
+
+    // Objective & clean-pass timer explanation pill
+    ctx.fillStyle = "rgba(250, 244, 232, 0.88)";
+    ctx.strokeStyle = "rgba(198, 156, 70, 0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, 32, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#1c1a17";
+    ctx.font = "600 12px 'Segoe UI', sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(
+      `Objective: ${def.objectiveText || "Calibrate route & guide required marbles across."}`,
+      x + 14,
+      y + 20
+    );
+
+    ctx.fillStyle = "#3b5e47";
+    ctx.font = "600 12px 'Segoe UI', sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(
+      `Clean Pass: +4s to +12s Timer Bonus (${state.marbleStats.completed}/${state.marbleStats.required} Marbles)`,
+      x + w - 14,
+      y + 20
+    );
+
+    // Visual marble progress pips above goal basin
+    const req = state.marbleStats.required;
+    const comp = state.marbleStats.completed;
+    const startPipX = canvas.width - 110 - ((req - 1) * 16) / 2;
+    for (let i = 0; i < req; i++) {
+      ctx.beginPath();
+      ctx.arc(startPipX + i * 16, 272, 5, 0, Math.PI * 2);
+      if (i < comp) {
+        ctx.fillStyle = "#3b5e47";
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "rgba(250, 244, 232, 0.85)";
+        ctx.fill();
+        ctx.strokeStyle = "#8f7146";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawLevel1Tutorial(ctx, canvas, state) {
     if (state.currentLevelId !== 1 || state.levelProgress.tutorialCompleted) return;
     const step = state.levelProgress.tutorialStep;
@@ -603,6 +660,7 @@
     ctx.drawImage(studioCacheCanvas, 0, 0);
     drawMarbleCourseBackdrop(ctx, canvas.width, canvas.height);
     drawBridges(ctx, state, canvas.width);
+    drawCourseObjectiveBar(ctx, canvas, state);
     drawLevel1Tutorial(ctx, canvas, state);
 
     // Draw active marbles and motion trails
