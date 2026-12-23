@@ -30,6 +30,39 @@
     state.marbleStats.lost = 0;
     state.combo.count = 0;
     state.score = 0;
+
+    // Initialize bridges and dials from level definition
+    state.bridges = def.bridges.map((b) => {
+      const bridge = {
+        id: b.id,
+        x1: b.x1,
+        x2: b.x2,
+        baseY: b.baseY,
+        offset: b.initialOffset,
+        targetOffset: b.targetOffset,
+        slopeDelta: b.slopeDelta || 0,
+        tolerance: b.tolerance || 8,
+        inkBlocked: false,
+      };
+      CM.syncBridgeGeometry(bridge);
+      return bridge;
+    });
+
+    state.dials = state.bridges.map((b, idx) => ({
+      index: idx,
+      bridgeId: b.id,
+      value: b.offset,
+      min: -68,
+      max: 68,
+      rotation: b.offset * 0.12,
+    }));
+
+    state.selectedDialIndex = 0;
+    state.marbles = [];
+    state.levelProgress.totalBridges = state.bridges.length;
+    state.levelProgress.calibratedCount = state.bridges.filter((b) => b.calibrated).length;
+    state.levelProgress.routeReady = state.levelProgress.calibratedCount === state.bridges.length;
+
     renderOverlays();
   }
 

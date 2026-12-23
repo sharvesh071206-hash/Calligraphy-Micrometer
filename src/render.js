@@ -345,6 +345,112 @@
     ctx.restore();
   }
 
+  function drawBridges(ctx, state, canvasWidth) {
+    const bridges = state.bridges;
+    if (!bridges || bridges.length === 0) return;
+
+    for (let i = 0; i < bridges.length; i++) {
+      const b = bridges[i];
+      const isSelected = i === state.selectedDialIndex;
+
+      ctx.save();
+
+      // Connection guide to previous and next endpoint
+      const prevX = i === 0 ? 146 : bridges[i - 1].x2;
+      const prevY = i === 0 ? 290 : bridges[i - 1].y2;
+      const nextX = i === bridges.length - 1 ? canvasWidth - 148 : bridges[i + 1].x1;
+      const nextY = i === bridges.length - 1 ? 290 : bridges[i + 1].y1;
+
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "rgba(101, 91, 78, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(prevX, prevY);
+      ctx.lineTo(b.x1, b.y1);
+      ctx.stroke();
+
+      if (i === bridges.length - 1) {
+        ctx.beginPath();
+        ctx.moveTo(b.x2, b.y2);
+        ctx.lineTo(nextX, nextY);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Target alignment tick marks at left and right endpoints
+      const targetY1 = b.baseY + b.targetOffset;
+      const targetY2 = targetY1 + (b.slopeDelta || 0);
+      ctx.strokeStyle = "rgba(59, 94, 71, 0.55)";
+      ctx.lineWidth = 1.5;
+      [
+        [b.x1 - 5, targetY1],
+        [b.x2 + 5, targetY2],
+      ].forEach(([tx, ty]) => {
+        ctx.beginPath();
+        ctx.moveTo(tx - 5, ty);
+        ctx.lineTo(tx + 5, ty);
+        ctx.stroke();
+      });
+
+      // Vertical micrometer guide rail behind bridge center
+      const midX = (b.x1 + b.x2) / 2;
+      const midY = (b.y1 + b.y2) / 2;
+      ctx.strokeStyle = isSelected ? "rgba(198, 156, 70, 0.5)" : "rgba(130, 105, 72, 0.2)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(midX, b.baseY - 70);
+      ctx.lineTo(midX, b.baseY + 70);
+      ctx.stroke();
+
+      // Bridge shadow
+      ctx.strokeStyle = "rgba(28, 26, 23, 0.18)";
+      ctx.lineWidth = 11;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1 + 5);
+      ctx.lineTo(b.x2, b.y2 + 5);
+      ctx.stroke();
+
+      // Narrow bridge span
+      ctx.strokeStyle = isSelected ? "#4c3926" : "#3a2d21";
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+
+      // Top lacquer highlight
+      ctx.strokeStyle = isSelected ? "#c69c46" : "#8f7146";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(b.x1 + 4, b.y1 - 2.5);
+      ctx.lineTo(b.x2 - 4, b.y2 - 2.5);
+      ctx.stroke();
+
+      // Visible endpoints (brass caps)
+      [
+        [b.x1, b.y1],
+        [b.x2, b.y2],
+      ].forEach(([ex, ey]) => {
+        ctx.fillStyle = "#c69c46";
+        ctx.beginPath();
+        ctx.arc(ex, ey, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#1c1a17";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+
+      // Bridge number label
+      ctx.fillStyle = isSelected ? "#1c1a17" : "#655b4e";
+      ctx.font = "700 11px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`B${b.id}`, midX, midY - 14);
+
+      ctx.restore();
+    }
+  }
+
   CM.drawMarbleSprite = drawMarbleSprite;
 
   CM.render = function render(ctx, canvas, state) {
@@ -360,6 +466,7 @@
     }
     ctx.drawImage(studioCacheCanvas, 0, 0);
     drawMarbleCourseBackdrop(ctx, canvas.width, canvas.height);
+    drawBridges(ctx, state, canvas.width);
 
     // Draw active marbles and motion trails
     for (let i = 0; i < state.marbles.length; i++) {
