@@ -141,6 +141,61 @@
       return;
     }
 
+    if (state.screen === "win" || state.screen === "lose") {
+      hudEl.classList.remove("hidden");
+      hudEl.classList.add("panel");
+      controlsBarEl.classList.add("hidden");
+      const isWin = state.screen === "win";
+      const def = CM.LEVELS[state.currentLevelId];
+      const rem = Math.max(0, Math.ceil(state.timer.remaining));
+      const canNext = isWin && state.currentLevelId === 1 && state.unlockedLevels[2];
+
+      overlayLayer.innerHTML = `
+        <div class="result-card panel">
+          <span class="seal-stamp">${isWin ? "Scroll Complete" : "Scroll Interrupted"}</span>
+          <h2 class="heading-display result-heading">${isWin ? "Master Calibration!" : "Calibration Failed"}</h2>
+          <p class="result-reason">${
+            isWin
+              ? `All ${state.marbleStats.required} marbles crossed ${def.name} cleanly.`
+              : state.levelProgress.endReason || "The scroll could not be completed."
+          }</p>
+          <div class="result-stats">
+            <div class="result-stat">
+              <span class="hud-label">Score</span>
+              <span class="hud-value">${state.score}</span>
+            </div>
+            <div class="result-stat">
+              <span class="hud-label">Best Combo</span>
+              <span class="hud-value">${state.combo.best}x</span>
+            </div>
+            <div class="result-stat">
+              <span class="hud-label">Time Left</span>
+              <span class="hud-value">${rem}s</span>
+            </div>
+          </div>
+          <div class="result-actions">
+            ${canNext ? `<button type="button" id="next-level-btn" class="btn btn-primary">Play Level 2</button>` : ""}
+            <button type="button" id="restart-btn" class="btn ${canNext ? "btn-secondary" : "btn-primary"}">Restart Level</button>
+            <button type="button" id="return-title-btn" class="btn btn-secondary">Return to Title</button>
+          </div>
+        </div>
+      `;
+
+      const nextBtn = document.getElementById("next-level-btn");
+      if (nextBtn) nextBtn.addEventListener("click", () => startLevel(2));
+      const restartBtn = document.getElementById("restart-btn");
+      if (restartBtn) restartBtn.addEventListener("click", () => startLevel(state.currentLevelId));
+      const titleBtn = document.getElementById("return-title-btn");
+      if (titleBtn) {
+        titleBtn.addEventListener("click", () => {
+          state.screen = "title";
+          state.timer.running = false;
+          renderOverlays();
+        });
+      }
+      return;
+    }
+
     overlayLayer.innerHTML = "";
     hudEl.classList.remove("hidden");
     hudEl.classList.add("panel");
@@ -537,11 +592,27 @@
         spawnCelebrationParticles(canvas.width - 110, 282, 18 + state.combo.count * 4);
         pushFeedback(`Clean Pass! +${bonusTime}s (${state.combo.count}x)`, canvas.width - 140, 244, "#3b5e47");
         hudDirty = true;
+
+        if (state.marbleStats.completed >= state.marbleStats.required) {
+          state.screen = "win";
+          state.timer.running = false;
+          if (state.currentLevelId === 1) {
+            state.unlockedLevels[2] = true;
+            CM.saveUnlockedLevels(state.unlockedLevels);
+          }
+          renderHud();
+          renderOverlays();
+          return;
+        }
       } else if (m.status === "lost") {
         m.handled = true;
         state.marbleStats.lost += 1;
         state.combo.count = 0;
-        hudDirty = true;
+        state.screen = "lose";
+        state.timer.running = false;
+        renderHud();
+        renderOverlays();
+        return;
       }
     }
     if (hudDirty) renderHud();
@@ -585,6 +656,13 @@
         const nextSec = Math.ceil(state.timer.remaining);
         if (nextSec !== prevSec) {
           renderHud();
+        }
+        if (state.timer.remaining <= 0) {
+          state.screen = "lose";
+          state.timer.running = false;
+          state.levelProgress.endReason = "Countdown reached zero before all marbles crossed.";
+          renderHud();
+          renderOverlays();
         }
       }
       if (CM.stepPhysics) {

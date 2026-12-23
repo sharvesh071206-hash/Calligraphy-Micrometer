@@ -353,6 +353,52 @@ body {
   background: var(--parchment-warm);
 }
 
+/* Win / Lose Result Overlay */
+.result-card {
+  width: min(480px, 92%);
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.result-heading {
+  font-size: 26px;
+}
+
+.result-reason {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.result-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--parchment-light);
+  border: 1px solid var(--parchment-edge);
+}
+
+.result-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 4px;
+}
+
 .dial-card.tutorial-highlight,
 .btn.tutorial-highlight {
   box-shadow: 0 0 0 3px rgba(198, 156, 70, 0.75);
