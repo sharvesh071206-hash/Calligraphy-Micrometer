@@ -214,11 +214,24 @@
     });
   }
 
+  function isDialLocked(index) {
+    const def = CM.LEVELS[state.currentLevelId];
+    if (!def || !def.sequencedDials || index === 0) return false;
+    return !state.bridges[index - 1].calibrated;
+  }
+
   function adjustDial(index, delta) {
     if (state.screen !== "playing") return;
     const dial = state.dials[index];
     const bridge = state.bridges[index];
     if (!dial || !bridge) return;
+
+    if (isDialLocked(index)) {
+      const midX = (bridge.x1 + bridge.x2) / 2;
+      const midY = (bridge.y1 + bridge.y2) / 2 - 40;
+      pushFeedback(`Align B${index} first!`, midX, midY, "#b54434");
+      return;
+    }
 
     const prevCalibrated = bridge.calibrated;
     const prevClose = bridge.close;
@@ -276,14 +289,16 @@
       .map((d, idx) => {
         const b = state.bridges[idx];
         const isSel = idx === state.selectedDialIndex;
-        const dirText =
-          isSel && state.dialFeedbackTimer > 0 && state.lastDialDirection !== 0
-            ? state.lastDialDirection < 0
-              ? "▲ Raising"
-              : "▼ Lowering"
-            : isSel
-            ? "Selected"
-            : "Click / " + (idx + 1);
+        const locked = isDialLocked(idx);
+        const dirText = locked
+          ? `Align B${idx} first`
+          : isSel && state.dialFeedbackTimer > 0 && state.lastDialDirection !== 0
+          ? state.lastDialDirection < 0
+            ? "▲ Raising"
+            : "▼ Lowering"
+          : isSel
+          ? "Selected"
+          : "Click / " + (idx + 1);
         const shiftPx = ((d.rotation * 8) % 8 + 8) % 8;
         const reading = (d.value * 0.1).toFixed(1);
 
@@ -294,7 +309,7 @@
           idx === 0;
 
         return `
-          <div class="dial-card ${isSel ? "selected" : ""} ${isTutorialDial ? "tutorial-highlight" : ""}" data-dial-index="${idx}" title="Bridge ${b.id} Micrometer">
+          <div class="dial-card ${isSel ? "selected" : ""} ${locked ? "dial-locked" : ""} ${isTutorialDial ? "tutorial-highlight" : ""}" data-dial-index="${idx}" title="Bridge ${b.id} Micrometer">
             <div class="dial-thimble" style="padding-top:${shiftPx.toFixed(1)}px">
               <div class="dial-thimble-tick"></div>
               <div class="dial-thimble-tick"></div>

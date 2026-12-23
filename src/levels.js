@@ -23,9 +23,11 @@
       id: 2,
       name: "Scroll II — Ink & Precision",
       subtitle: "Sequenced bridges & blotting spills",
+      objectiveText: "Calibrate B1→B5 in sequence, time the ink spills, and guide 4 marbles across.",
       timeLimit: 85,
       requiredMarbles: 4,
       hasInkSpills: true,
+      sequencedDials: true,
       bridges: [
         { id: 1, x1: 158, x2: 306, baseY: 292, initialOffset: -44, targetOffset: -2, slopeDelta: 4, tolerance: 8 },
         { id: 2, x1: 318, x2: 468, baseY: 296, initialOffset: 38, targetOffset: 0, slopeDelta: 6, tolerance: 8 },
