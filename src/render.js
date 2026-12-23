@@ -467,6 +467,46 @@
     }
   }
 
+  function drawParticlesAndComboBanner(ctx, canvas, state) {
+    const particles = state.effects.particles;
+    if (particles && particles.length > 0) {
+      ctx.save();
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (state.combo.bannerTimer > 0 && state.combo.count > 0) {
+      ctx.save();
+      const alpha = Math.min(1, state.combo.bannerTimer * 1.4);
+      ctx.globalAlpha = alpha;
+      const bx = canvas.width - 210;
+      const by = 154;
+      ctx.fillStyle = "#faf4e8";
+      ctx.strokeStyle = "#c69c46";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, 140, 44, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#3b5e47";
+      ctx.font = "700 15px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`${state.combo.count}x Clean Combo`, bx + 70, by + 20);
+      ctx.fillStyle = "#6d4f13";
+      ctx.font = "700 12px 'Segoe UI', sans-serif";
+      ctx.fillText(`+${state.combo.lastBonusSeconds}s Time Bonus`, bx + 70, by + 36);
+      ctx.restore();
+    }
+  }
+
   function drawFeedbackMessages(ctx, state) {
     const msgs = state.effects.feedbackMessages;
     if (!msgs || msgs.length === 0) return;
@@ -532,6 +572,7 @@
       }
     }
 
+    drawParticlesAndComboBanner(ctx, canvas, state);
     drawFeedbackMessages(ctx, state);
   };
 })(window);

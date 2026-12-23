@@ -381,12 +381,72 @@
 
   renderOverlays();
 
+  function spawnCelebrationParticles(x, y, count) {
+    const colors = ["#c69c46", "#3b5e47", "#ddb665", "#faf4e8"];
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI * (0.15 + Math.random() * 0.7);
+      const speed = 70 + Math.random() * 140;
+      state.effects.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed,
+        size: 3 + Math.random() * 3.5,
+        color: colors[i % colors.length],
+        life: 0.9 + Math.random() * 0.45,
+        maxLife: 1.35,
+      });
+    }
+  }
+
+  function handleMarbleEvents() {
+    let hudDirty = false;
+    for (let i = 0; i < state.marbles.length; i++) {
+      const m = state.marbles[i];
+      if (m.handled) continue;
+
+      if (m.status === "completed") {
+        m.handled = true;
+        state.marbleStats.completed += 1;
+        state.combo.count += 1;
+        state.combo.best = Math.max(state.combo.best, state.combo.count);
+
+        const bonusTime = 4 + Math.min(8, (state.combo.count - 1) * 2);
+        state.timer.remaining = Math.min(state.timer.total + 30, state.timer.remaining + bonusTime);
+        state.combo.lastBonusSeconds = bonusTime;
+        state.combo.bannerTimer = 1.9;
+        state.score += 100 * state.combo.count;
+
+        spawnCelebrationParticles(canvas.width - 110, 282, 18 + state.combo.count * 4);
+        pushFeedback(`Clean Pass! +${bonusTime}s (${state.combo.count}x)`, canvas.width - 140, 244, "#3b5e47");
+        hudDirty = true;
+      } else if (m.status === "lost") {
+        m.handled = true;
+        state.marbleStats.lost += 1;
+        state.combo.count = 0;
+        hudDirty = true;
+      }
+    }
+    if (hudDirty) renderHud();
+  }
+
   let lastTime = performance.now();
   function tick(now) {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
 
     state.effects.time += dt;
+    if (state.combo.bannerTimer > 0) {
+      state.combo.bannerTimer = Math.max(0, state.combo.bannerTimer - dt);
+    }
+    for (let i = state.effects.particles.length - 1; i >= 0; i--) {
+      const p = state.effects.particles[i];
+      p.vy += 240 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) state.effects.particles.splice(i, 1);
+    }
     for (let i = state.effects.feedbackMessages.length - 1; i >= 0; i--) {
       const m = state.effects.feedbackMessages[i];
       m.y -= 24 * dt;
@@ -398,6 +458,7 @@
     }
     if (state.screen === "playing" && CM.stepPhysics) {
       CM.stepPhysics(state, dt, canvas.width, canvas.height);
+      handleMarbleEvents();
     }
     CM.render(ctx, canvas, state);
     requestAnimationFrame(tick);
