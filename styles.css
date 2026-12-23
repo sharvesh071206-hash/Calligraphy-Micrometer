@@ -348,6 +348,12 @@ body {
   box-shadow: 0 0 0 2px rgba(59, 94, 71, 0.22);
 }
 
+.dial-card.tutorial-highlight,
+.btn.tutorial-highlight {
+  box-shadow: 0 0 0 3px rgba(198, 156, 70, 0.75);
+  border-color: var(--gold-accent);
+}
+
 .dial-thimble {
   width: 24px;
   height: 44px;

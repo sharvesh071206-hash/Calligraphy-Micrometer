@@ -511,6 +511,65 @@
     }
   }
 
+  const TUTORIAL_STEPS = [
+    "Step 1/4: Click Dial B1 below (or press 1 / ← →) to select Bridge 1.",
+    "Step 2/4: Adjust Bridge 1 with ▲/▼, mouse wheel, or ↑/↓ keys toward the green ticks.",
+    "Step 3/4: Calibrate all 3 bridges until each badge reads ALIGNED in green.",
+    "Step 4/4: Press Space or click Launch Marble to guide a marble across!",
+  ];
+
+  function drawLevel1Tutorial(ctx, canvas, state) {
+    if (state.currentLevelId !== 1 || state.levelProgress.tutorialCompleted) return;
+    const step = state.levelProgress.tutorialStep;
+    const text = TUTORIAL_STEPS[step];
+    if (!text) return;
+
+    ctx.save();
+    // Banner in upper parchment studio margin (above the course)
+    const bw = 640;
+    const bh = 38;
+    const bx = canvas.width / 2 - bw / 2;
+    const by = 52;
+
+    ctx.fillStyle = "rgba(250, 244, 232, 0.94)";
+    ctx.strokeStyle = "#c69c46";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#1c1a17";
+    ctx.font = "600 13px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(text, canvas.width / 2, by + 23);
+
+    // Highlight related bridge on canvas
+    if (step <= 1 && state.bridges[0]) {
+      const b = state.bridges[0];
+      ctx.strokeStyle = "rgba(198, 156, 70, 0.78)";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.roundRect(b.x1 - 12, b.y1 - 24, b.x2 - b.x1 + 24, 48, 10);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (step === 2) {
+      state.bridges.forEach((b) => {
+        if (!b.calibrated) {
+          ctx.strokeStyle = "rgba(198, 156, 70, 0.65)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.roundRect(b.x1 - 10, b.y1 - 20, b.x2 - b.x1 + 20, 40, 8);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      });
+    }
+    ctx.restore();
+  }
+
   function drawFeedbackMessages(ctx, state) {
     const msgs = state.effects.feedbackMessages;
     if (!msgs || msgs.length === 0) return;
@@ -544,6 +603,7 @@
     ctx.drawImage(studioCacheCanvas, 0, 0);
     drawMarbleCourseBackdrop(ctx, canvas.width, canvas.height);
     drawBridges(ctx, state, canvas.width);
+    drawLevel1Tutorial(ctx, canvas, state);
 
     // Draw active marbles and motion trails
     for (let i = 0; i < state.marbles.length; i++) {

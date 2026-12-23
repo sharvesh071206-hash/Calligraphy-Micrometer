@@ -248,6 +248,15 @@
     state.levelProgress.calibratedCount = state.bridges.filter((b) => b.calibrated).length;
     state.levelProgress.routeReady = state.levelProgress.calibratedCount === state.bridges.length;
 
+    if (state.currentLevelId === 1 && !state.levelProgress.tutorialCompleted) {
+      if (state.levelProgress.tutorialStep === 1) {
+        state.levelProgress.tutorialStep = 2;
+      }
+      if (state.levelProgress.tutorialStep === 2 && state.levelProgress.routeReady) {
+        state.levelProgress.tutorialStep = 3;
+      }
+    }
+
     renderHud();
     renderControlsBar();
   }
@@ -256,6 +265,9 @@
     if (index < 0 || index >= state.dials.length) return;
     state.selectedDialIndex = index;
     state.lastDialDirection = 0;
+    if (state.currentLevelId === 1 && state.levelProgress.tutorialStep === 0) {
+      state.levelProgress.tutorialStep = 1;
+    }
     renderControlsBar();
   }
 
@@ -275,8 +287,14 @@
         const shiftPx = ((d.rotation * 8) % 8 + 8) % 8;
         const reading = (d.value * 0.1).toFixed(1);
 
+        const isTutorialDial =
+          state.currentLevelId === 1 &&
+          !state.levelProgress.tutorialCompleted &&
+          (state.levelProgress.tutorialStep === 0 || state.levelProgress.tutorialStep === 1) &&
+          idx === 0;
+
         return `
-          <div class="dial-card ${isSel ? "selected" : ""}" data-dial-index="${idx}" title="Bridge ${b.id} Micrometer">
+          <div class="dial-card ${isSel ? "selected" : ""} ${isTutorialDial ? "tutorial-highlight" : ""}" data-dial-index="${idx}" title="Bridge ${b.id} Micrometer">
             <div class="dial-thimble" style="padding-top:${shiftPx.toFixed(1)}px">
               <div class="dial-thimble-tick"></div>
               <div class="dial-thimble-tick"></div>
@@ -302,10 +320,15 @@
       })
       .join("");
 
+    const isLaunchHighlighted =
+      state.currentLevelId === 1 &&
+      !state.levelProgress.tutorialCompleted &&
+      state.levelProgress.tutorialStep === 3;
+
     controlsBarEl.innerHTML = `
       <div class="dials-dock">${dialsHtml}</div>
       <div class="controls-actions">
-        <button type="button" id="launch-btn" class="btn btn-primary">Launch Marble (Space)</button>
+        <button type="button" id="launch-btn" class="btn btn-primary ${isLaunchHighlighted ? "tutorial-highlight" : ""}">Launch Marble (Space)</button>
       </div>
     `;
 
@@ -389,6 +412,11 @@
     const marble = CM.createMarble(92, 277);
     state.marbles.push(marble);
     state.marbleStats.launched += 1;
+    if (state.currentLevelId === 1 && !state.levelProgress.tutorialCompleted && state.levelProgress.tutorialStep === 3) {
+      state.levelProgress.tutorialCompleted = true;
+      state.levelProgress.tutorialStep = 4;
+      renderControlsBar();
+    }
     pushFeedback("Launched!", 110, 255, "#3b5e47");
     renderHud();
   }
