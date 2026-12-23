@@ -77,13 +77,19 @@
           const distFromSurface = m.y + m.radius - sy;
 
           // Step-wall collision check if bridge is much higher than marble
-          if (sy < m.y - 5 && Math.abs(nextX - seg.x1) < 12) {
+          if (sy < m.y - 4 && Math.abs(nextX - seg.x1) < 14) {
             m.vx = -Math.abs(m.vx) * 0.35;
             m.status = "falling";
             continue;
           }
 
-          if (distFromSurface >= -4 && distFromSurface <= 20 && m.vy >= -30) {
+          // Drop-off check if bridge is too far below marble at entry
+          if (sy - (m.y + m.radius) > 12 && Math.abs(nextX - seg.x1) < 14) {
+            m.status = "falling";
+            continue;
+          }
+
+          if (distFromSurface >= -4 && distFromSurface <= 14 && m.vy >= -30) {
             if (sy < surfaceY) {
               surfaceY = sy;
               supported = seg;

@@ -311,6 +311,11 @@
         adjustDial(idx, step);
       });
     });
+
+    const launchBtn = document.getElementById("launch-btn");
+    if (launchBtn) {
+      launchBtn.addEventListener("click", launchMarble);
+    }
   }
 
   global.addEventListener("keydown", (e) => {
@@ -333,6 +338,9 @@
     } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
       e.preventDefault();
       adjustDial(state.selectedDialIndex, e.shiftKey ? 1 : 4);
+    } else if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      launchMarble();
     }
   });
 
@@ -346,6 +354,23 @@
     { passive: false }
   );
 
+  function launchMarble() {
+    if (state.screen !== "playing") return;
+    // Prevent launching directly on top of another marble still on the launch pad
+    const busyLaunch = state.marbles.some((m) => m.status === "rolling" && m.x < 170);
+    if (busyLaunch) {
+      pushFeedback("Wait for launch pad", 110, 255, "#9d7624");
+      return;
+    }
+
+    const marble = CM.createMarble(92, 277);
+    state.marbles.push(marble);
+    state.marbleStats.launched += 1;
+    pushFeedback("Launched!", 110, 255, "#3b5e47");
+    renderHud();
+  }
+
+  CM.launchMarble = launchMarble;
   CM.adjustDial = adjustDial;
   CM.selectDial = selectDial;
   CM.renderHud = renderHud;
