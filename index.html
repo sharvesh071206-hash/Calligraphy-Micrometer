@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calligraphy Micrometer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header id="hud" class="hud hidden" aria-label="Game status"></header>
+
+    <main id="stage-wrap" class="stage-wrap">
+      <canvas id="game-canvas" width="1120" height="620" aria-label="Calligraphy Micrometer Canvas"></canvas>
+      <div id="overlay-layer" class="overlay-layer"></div>
+    </main>
+
+    <footer id="controls-bar" class="controls-bar hidden" aria-label="Micrometer controls"></footer>
+  </div>
+
+  <script defer src="src/state.js"></script>
+  <script defer src="src/levels.js"></script>
+  <script defer src="src/render.js"></script>
+  <script defer src="src/main.js"></script>
+</body>
+</html>
