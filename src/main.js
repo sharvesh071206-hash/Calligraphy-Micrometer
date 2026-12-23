@@ -137,16 +137,32 @@
 
   function renderHud() {
     const def = CM.LEVELS[state.currentLevelId];
-    const mins = Math.floor(state.timer.remaining / 60);
-    const secs = Math.floor(state.timer.remaining % 60);
+    const rem = Math.max(0, state.timer.remaining);
+    const mins = Math.floor(rem / 60);
+    const secs = Math.floor(rem % 60);
     const timeText = `${mins}:${String(secs).padStart(2, "0")}`;
+    const isUrgent = rem <= 15;
+
+    const marblePct = state.marbleStats.required
+      ? Math.round((state.marbleStats.completed / state.marbleStats.required) * 100)
+      : 0;
+    const calPct = state.levelProgress.totalBridges
+      ? Math.round((state.levelProgress.calibratedCount / state.levelProgress.totalBridges) * 100)
+      : 0;
+
+    let alertHtml = "";
+    if (isUrgent) {
+      alertHtml = `<span class="hud-alert urgent">Low Time!</span>`;
+    } else if (state.levelProgress.routeReady) {
+      alertHtml = `<span class="hud-alert ready">Route Calibrated</span>`;
+    }
 
     hudEl.innerHTML = `
       <div class="hud-group">
         <span class="seal-stamp">Lvl ${def.id}</span>
         <div class="hud-item">
           <span class="hud-label">Time</span>
-          <span class="hud-value">${timeText}</span>
+          <span class="hud-value ${isUrgent ? "urgent" : ""}" id="hud-time-val">${timeText}</span>
         </div>
         <div class="hud-item">
           <span class="hud-label">Combo</span>
@@ -158,13 +174,16 @@
         </div>
       </div>
       <div class="hud-group">
+        ${alertHtml}
         <div class="hud-item">
           <span class="hud-label">Marbles</span>
           <span class="hud-value">${state.marbleStats.completed} / ${state.marbleStats.required}</span>
+          <div class="hud-progress"><div class="hud-progress-fill gold" style="width:${marblePct}%"></div></div>
         </div>
         <div class="hud-item">
           <span class="hud-label">Calibration</span>
           <span class="hud-value">${state.levelProgress.calibratedCount} / ${state.levelProgress.totalBridges}</span>
+          <div class="hud-progress"><div class="hud-progress-fill" style="width:${calPct}%"></div></div>
         </div>
         <button type="button" id="hud-title-btn" class="btn btn-secondary">Title</button>
       </div>
@@ -456,9 +475,19 @@
     if (state.dialFeedbackTimer > 0) {
       state.dialFeedbackTimer = Math.max(0, state.dialFeedbackTimer - dt);
     }
-    if (state.screen === "playing" && CM.stepPhysics) {
-      CM.stepPhysics(state, dt, canvas.width, canvas.height);
-      handleMarbleEvents();
+    if (state.screen === "playing") {
+      if (state.timer.running) {
+        const prevSec = Math.ceil(state.timer.remaining);
+        state.timer.remaining = Math.max(0, state.timer.remaining - dt);
+        const nextSec = Math.ceil(state.timer.remaining);
+        if (nextSec !== prevSec) {
+          renderHud();
+        }
+      }
+      if (CM.stepPhysics) {
+        CM.stepPhysics(state, dt, canvas.width, canvas.height);
+        handleMarbleEvents();
+      }
     }
     CM.render(ctx, canvas, state);
     requestAnimationFrame(tick);
