@@ -427,28 +427,61 @@
       ctx.lineTo(b.x2 - 4, b.y2 - 2.5);
       ctx.stroke();
 
-      // Visible endpoints (brass caps)
+      // Visible endpoints (brass caps) + calibration rings
+      const statusColor = b.calibrated ? "#3b5e47" : b.close ? "#c69c46" : "#b54434";
       [
         [b.x1, b.y1],
         [b.x2, b.y2],
       ].forEach(([ex, ey]) => {
-        ctx.fillStyle = "#c69c46";
+        ctx.strokeStyle = statusColor;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(ex, ey, 5.5, 0, Math.PI * 2);
+        ctx.arc(ex, ey, 8.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = b.calibrated ? "#588567" : "#c69c46";
+        ctx.beginPath();
+        ctx.arc(ex, ey, 5.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = "#1c1a17";
         ctx.lineWidth = 1.2;
         ctx.stroke();
       });
 
-      // Bridge number label
-      ctx.fillStyle = isSelected ? "#1c1a17" : "#655b4e";
-      ctx.font = "700 11px 'Segoe UI', sans-serif";
+      // Miniature vernier calibration pill above bridge
+      const statusLabel = b.calibrated ? "ALIGNED" : b.close ? "CLOSE" : "POOR";
+      ctx.fillStyle = "rgba(250, 244, 232, 0.9)";
+      ctx.strokeStyle = statusColor;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(midX - 34, midY - 30, 68, 17, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = statusColor;
+      ctx.font = "700 10px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`B${b.id}`, midX, midY - 14);
+      ctx.fillText(`B${b.id} · ${statusLabel}`, midX, midY - 18);
 
       ctx.restore();
     }
+  }
+
+  function drawFeedbackMessages(ctx, state) {
+    const msgs = state.effects.feedbackMessages;
+    if (!msgs || msgs.length === 0) return;
+
+    ctx.save();
+    ctx.textAlign = "center";
+    for (let i = 0; i < msgs.length; i++) {
+      const m = msgs[i];
+      const alpha = Math.max(0, Math.min(1, m.life / m.maxLife));
+      ctx.globalAlpha = alpha;
+      ctx.font = "700 13px 'Segoe UI', sans-serif";
+      ctx.fillStyle = m.color || "#1c1a17";
+      ctx.fillText(m.text, m.x, m.y);
+    }
+    ctx.restore();
   }
 
   CM.drawMarbleSprite = drawMarbleSprite;
@@ -498,5 +531,7 @@
         ctx.restore();
       }
     }
+
+    drawFeedbackMessages(ctx, state);
   };
 })(window);

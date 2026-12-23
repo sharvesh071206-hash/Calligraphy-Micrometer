@@ -180,11 +180,25 @@
     }
   }
 
+  function pushFeedback(text, x, y, color) {
+    state.effects.feedbackMessages.push({
+      text,
+      x,
+      y,
+      color,
+      life: 0.9,
+      maxLife: 0.9,
+    });
+  }
+
   function adjustDial(index, delta) {
     if (state.screen !== "playing") return;
     const dial = state.dials[index];
     const bridge = state.bridges[index];
     if (!dial || !bridge) return;
+
+    const prevCalibrated = bridge.calibrated;
+    const prevClose = bridge.close;
 
     state.selectedDialIndex = index;
     const nextVal = Math.max(dial.min, Math.min(dial.max, dial.value + delta));
@@ -194,6 +208,16 @@
 
     bridge.offset = nextVal;
     CM.syncBridgeGeometry(bridge);
+
+    const midX = (bridge.x1 + bridge.x2) / 2;
+    const midY = (bridge.y1 + bridge.y2) / 2 - 40;
+    if (bridge.calibrated && !prevCalibrated) {
+      pushFeedback("Aligned!", midX, midY, "#3b5e47");
+    } else if (bridge.close && !prevClose && !bridge.calibrated) {
+      pushFeedback("Close", midX, midY, "#9d7624");
+    } else if (!bridge.calibrated && !bridge.close && (prevCalibrated || prevClose)) {
+      pushFeedback("Poor", midX, midY, "#b54434");
+    }
 
     state.lastDialDirection = applied < 0 ? -1 : applied > 0 ? 1 : 0;
     state.dialFeedbackTimer = 0.65;
@@ -338,6 +362,12 @@
     lastTime = now;
 
     state.effects.time += dt;
+    for (let i = state.effects.feedbackMessages.length - 1; i >= 0; i--) {
+      const m = state.effects.feedbackMessages[i];
+      m.y -= 24 * dt;
+      m.life -= dt;
+      if (m.life <= 0) state.effects.feedbackMessages.splice(i, 1);
+    }
     if (state.dialFeedbackTimer > 0) {
       state.dialFeedbackTimer = Math.max(0, state.dialFeedbackTimer - dt);
     }
