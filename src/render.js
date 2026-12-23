@@ -406,6 +406,19 @@
       ctx.lineTo(midX, b.baseY + 70);
       ctx.stroke();
 
+      // Alignment lock pulse animation
+      if (b.alignPulse > 0) {
+        ctx.save();
+        ctx.globalAlpha = b.alignPulse * 0.6;
+        ctx.strokeStyle = "#3b5e47";
+        ctx.lineWidth = 3;
+        const expand = (1 - b.alignPulse) * 14;
+        ctx.beginPath();
+        ctx.roundRect(b.x1 - expand, b.y1 - 8 - expand * 0.4, b.x2 - b.x1 + expand * 2, 16 + expand * 0.8, 8);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Bridge shadow
       ctx.strokeStyle = "rgba(28, 26, 23, 0.18)";
       ctx.lineWidth = 11;
@@ -540,6 +553,25 @@
 
       ctx.restore();
     }
+  }
+
+  function drawAmbientLeaves(ctx, w, h, t) {
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = "#3b5e47";
+    for (let i = 0; i < 4; i++) {
+      const lx = ((t * 14 + i * 270) % (w - 160)) + 80;
+      const ly = 44 + Math.sin(t * 0.9 + i * 1.7) * 10 + (i % 2) * (h - 96);
+      const ang = t * 0.6 + i;
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 7, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   function drawParticlesAndComboBanner(ctx, canvas, state) {
@@ -729,6 +761,7 @@
       studioCacheCanvas = buildStudioBackdrop(canvas.width, canvas.height);
     }
     ctx.drawImage(studioCacheCanvas, 0, 0);
+    drawAmbientLeaves(ctx, canvas.width, canvas.height, state.effects.time);
     drawMarbleCourseBackdrop(ctx, canvas.width, canvas.height);
     drawBridges(ctx, state, canvas.width);
     drawInkSpills(ctx, state);

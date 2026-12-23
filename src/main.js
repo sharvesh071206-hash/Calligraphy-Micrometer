@@ -263,6 +263,7 @@
     const midX = (bridge.x1 + bridge.x2) / 2;
     const midY = (bridge.y1 + bridge.y2) / 2 - 40;
     if (bridge.calibrated && !prevCalibrated) {
+      bridge.alignPulse = 1;
       pushFeedback("Aligned!", midX, midY, "#3b5e47");
     } else if (bridge.close && !prevClose && !bridge.calibrated) {
       pushFeedback("Close", midX, midY, "#9d7624");
@@ -552,6 +553,11 @@
     lastTime = now;
 
     state.effects.time += dt;
+    for (let i = 0; i < state.bridges.length; i++) {
+      if (state.bridges[i].alignPulse > 0) {
+        state.bridges[i].alignPulse = Math.max(0, state.bridges[i].alignPulse - dt * 2.2);
+      }
+    }
     if (state.combo.bannerTimer > 0) {
       state.combo.bannerTimer = Math.max(0, state.combo.bannerTimer - dt);
     }
