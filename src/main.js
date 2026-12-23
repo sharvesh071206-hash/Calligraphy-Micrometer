@@ -172,6 +172,9 @@
     lastTime = now;
 
     state.effects.time += dt;
+    if (state.screen === "playing" && CM.stepPhysics) {
+      CM.stepPhysics(state, dt, canvas.width, canvas.height);
+    }
     CM.render(ctx, canvas, state);
     requestAnimationFrame(tick);
   }

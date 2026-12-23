@@ -360,5 +360,36 @@
     }
     ctx.drawImage(studioCacheCanvas, 0, 0);
     drawMarbleCourseBackdrop(ctx, canvas.width, canvas.height);
+
+    // Draw active marbles and motion trails
+    for (let i = 0; i < state.marbles.length; i++) {
+      const m = state.marbles[i];
+      if (m.status === "completed" || m.status === "lost") continue;
+
+      // Subtle motion trail
+      for (let t = 0; t < m.trail.length; t++) {
+        const pt = m.trail[t];
+        const alpha = ((t + 1) / m.trail.length) * 0.22;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, m.radius * (0.35 + (t / m.trail.length) * 0.45), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(59, 94, 71, ${alpha})`;
+        ctx.fill();
+      }
+
+      drawMarbleSprite(ctx, m.x, m.y, m.radius, m.angle);
+
+      // Subtle direction arrow ahead of rolling marble
+      if (m.status === "rolling") {
+        ctx.save();
+        ctx.strokeStyle = "rgba(198, 156, 70, 0.75)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(m.x + m.radius + 4, m.y - 4);
+        ctx.lineTo(m.x + m.radius + 10, m.y);
+        ctx.lineTo(m.x + m.radius + 4, m.y + 4);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
   };
 })(window);
