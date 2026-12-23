@@ -513,6 +513,26 @@ body {
   }
 }
 
+@media (max-width: 540px) {
+  .level-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .title-card {
+    margin-top: 90px;
+    gap: 10px;
+  }
+
+  .dial-card {
+    padding: 5px 8px;
+    gap: 6px;
+  }
+
+  .result-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
 .hidden {
   display: none !important;
 }

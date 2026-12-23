@@ -473,6 +473,14 @@
     } else if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
       launchMarble();
+    } else if (e.key === "r" || e.key === "R") {
+      e.preventDefault();
+      startLevel(state.currentLevelId);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      state.screen = "title";
+      state.timer.running = false;
+      renderOverlays();
     }
   });
 
