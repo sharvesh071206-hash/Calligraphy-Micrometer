@@ -59,7 +59,19 @@
 
     state.selectedDialIndex = 0;
     state.marbles = [];
-    state.inkSpills = [];
+    state.inkSpills = (def.inkSpills || []).map((sp) => ({
+      id: sp.id,
+      bridgeIndices: sp.bridgeIndices.slice(),
+      xMin: sp.xMin,
+      xMax: sp.xMax,
+      x: (sp.xMin + sp.xMax) / 2,
+      y: sp.y,
+      radius: sp.radius,
+      period: sp.period,
+      phase: sp.phase,
+      active: false,
+      warning: false,
+    }));
     state.levelProgress.totalBridges = state.bridges.length;
     state.levelProgress.calibratedCount = state.bridges.filter((b) => b.calibrated).length;
     state.levelProgress.routeReady = state.levelProgress.calibratedCount === state.bridges.length;
@@ -465,6 +477,41 @@
     }
   }
 
+  function updateInkSpills() {
+    for (let b = 0; b < state.bridges.length; b++) {
+      state.bridges[b].inkBlocked = false;
+      state.bridges[b].inkWarning = false;
+    }
+
+    const t = state.effects.time;
+    for (let i = 0; i < state.inkSpills.length; i++) {
+      const sp = state.inkSpills[i];
+      const cycle = ((t / sp.period + sp.phase / (Math.PI * 2)) % 1 + 1) % 1;
+      // 0.00..0.18: warning (approaching), 0.18..0.68: active blotting across bridges, 0.68..1.00: cleared
+      sp.warning = cycle < 0.18;
+      sp.active = cycle >= 0.18 && cycle < 0.68;
+
+      if (sp.active) {
+        const u = (cycle - 0.18) / 0.5;
+        sp.x = sp.xMin + Math.sin(u * Math.PI) * (sp.xMax - sp.xMin);
+        for (let b = 0; b < state.bridges.length; b++) {
+          const br = state.bridges[b];
+          if (sp.x + sp.radius >= br.x1 && sp.x - sp.radius <= br.x2) {
+            br.inkBlocked = true;
+          }
+        }
+      } else if (sp.warning) {
+        sp.x = sp.xMin;
+        for (let k = 0; k < sp.bridgeIndices.length; k++) {
+          const idx = sp.bridgeIndices[k];
+          if (state.bridges[idx]) {
+            state.bridges[idx].inkWarning = true;
+          }
+        }
+      }
+    }
+  }
+
   function handleMarbleEvents() {
     let hudDirty = false;
     for (let i = 0; i < state.marbles.length; i++) {
@@ -532,6 +579,7 @@
         }
       }
       if (CM.stepPhysics) {
+        updateInkSpills();
         CM.stepPhysics(state, dt, canvas.width, canvas.height);
         handleMarbleEvents();
       }

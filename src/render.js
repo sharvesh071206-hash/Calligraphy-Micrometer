@@ -453,19 +453,64 @@
       });
 
       // Miniature vernier calibration pill above bridge
-      const statusLabel = b.calibrated ? "ALIGNED" : b.close ? "CLOSE" : "POOR";
-      ctx.fillStyle = "rgba(250, 244, 232, 0.9)";
-      ctx.strokeStyle = statusColor;
+      const statusLabel = b.inkBlocked ? "INK BLOCKED" : b.calibrated ? "ALIGNED" : b.close ? "CLOSE" : "POOR";
+      const pillColor = b.inkBlocked ? "#b54434" : statusColor;
+      const pillW = b.inkBlocked ? 86 : 68;
+      ctx.fillStyle = b.inkBlocked ? "rgba(28, 26, 23, 0.9)" : "rgba(250, 244, 232, 0.9)";
+      ctx.strokeStyle = pillColor;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.roundRect(midX - 34, midY - 30, 68, 17, 4);
+      ctx.roundRect(midX - pillW / 2, midY - 30, pillW, 17, 4);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = statusColor;
+      ctx.fillStyle = b.inkBlocked ? "#faf4e8" : pillColor;
       ctx.font = "700 10px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`B${b.id} · ${statusLabel}`, midX, midY - 18);
+      ctx.fillText(b.inkBlocked ? statusLabel : `B${b.id} · ${statusLabel}`, midX, midY - 18);
+
+      ctx.restore();
+    }
+  }
+
+  function drawInkSpills(ctx, state) {
+    const spills = state.inkSpills;
+    if (!spills || spills.length === 0) return;
+
+    const t = state.effects.time;
+    for (let i = 0; i < spills.length; i++) {
+      const sp = spills[i];
+      if (!sp.active) continue;
+
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+
+      // Cinnabar danger halo
+      ctx.beginPath();
+      ctx.ellipse(0, 0, sp.radius + 5, sp.radius * 0.65 + 4, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(181, 68, 52, 0.72)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Organic sumi ink blotch
+      ctx.fillStyle = "#161412";
+      ctx.beginPath();
+      for (let a = 0; a < 12; a++) {
+        const ang = (a / 12) * Math.PI * 2;
+        const wobble = 1 + 0.14 * Math.sin(ang * 3 + t * 4 + i);
+        const rx = Math.cos(ang) * sp.radius * wobble;
+        const ry = Math.sin(ang) * sp.radius * 0.58 * wobble;
+        if (a === 0) ctx.moveTo(rx, ry);
+        else ctx.lineTo(rx, ry);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // Wet ink sheen
+      ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+      ctx.beginPath();
+      ctx.ellipse(-sp.radius * 0.25, -sp.radius * 0.15, sp.radius * 0.28, sp.radius * 0.12, -0.3, 0, Math.PI * 2);
+      ctx.fill();
 
       ctx.restore();
     }
@@ -660,6 +705,7 @@
     ctx.drawImage(studioCacheCanvas, 0, 0);
     drawMarbleCourseBackdrop(ctx, canvas.width, canvas.height);
     drawBridges(ctx, state, canvas.width);
+    drawInkSpills(ctx, state);
     drawCourseObjectiveBar(ctx, canvas, state);
     drawLevel1Tutorial(ctx, canvas, state);
 
